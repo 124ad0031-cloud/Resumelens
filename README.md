@@ -1,4 +1,47 @@
-# ResumeLens: AI Resume Screening Assistant
+# ResumeLens 2.0: Explainable NLP Evidence Retrieval Lab
+
+An academic research prototype for comparing sentence embeddings, TF-IDF and skill criteria. It exposes evidence and uncertainty instead of treating a score as a hiring decision.
+
+## What's new in 2.0
+
+- Three switchable fictional jobs and five candidates, with PDF/TXT uploads.
+- Inspect retrieved sentences, alternative skill criteria, evidence margins and near-threshold warnings; export evidence as CSV.
+- Explicit requirement prioritization and a weight-sensitivity chart for transparent scoring tradeoffs.
+- Research Lab: graded ranking benchmark (Top-1, NDCG@3, Spearman), controlled perturbation experiments, and an eight-pair paraphrase retrieval challenge (MRR).
+- Session-only analysis, masked demo previews, duplicate-resume-line handling and explicit fallback labels.
+
+## Run the live demonstration
+
+From PowerShell in this folder, using the existing environment:
+
+```powershell
+.\venv\Scripts\python.exe -m unittest test_research -v
+.\venv\Scripts\python.exe -m streamlit run app.py
+```
+
+For offline demonstration after the model has been cached:
+
+```powershell
+$env:HF_HUB_OFFLINE = '1'
+$env:TRANSFORMERS_OFFLINE = '1'
+.\venv\Scripts\python.exe -m streamlit run app.py
+```
+
+### Professor demo (5 minutes)
+
+1. Select the NLP Engineer role; explain the distinction between term overlap and contextual embedding similarity.
+2. Inspect evidence for a candidate, including near-threshold warnings and explicit OR alternatives.
+3. In NLP comparison, show a paraphrase with low lexical similarity but stronger semantic similarity.
+4. In Research Lab, run the paraphrase challenge and show MRR; then show the ranking benchmark and sensitivity chart.
+5. Explain why the ranking benchmark is limited: author-written examples, small sample, no real-world validation, and language-model similarity is not proof of qualifications. Demonstrate the contact-masking experiment.
+
+### Verified example finding
+
+On the eight author-written paraphrase pairs, the cached MiniLM model produced MRR **1.000**, versus **0.214** for TF-IDF. This demonstrates semantic retrieval on this small curated challenge only. In contrast, the separate resume-ranking task can favor a related but different specialization; do not claim that the hybrid algorithm necessarily improves all rankings. Run the benchmark for current scores and parameters.
+
+`research.py` contains the experimental metrics; `test_research.py` contains offline regression tests. The existing `evaluate.py` provides the original benchmark CLI.
+
+---
 
 Ranks candidates against a job description **by meaning**, using a pretrained sentence Transformer
 (all-MiniLM-L6-v2), and shows the evidence behind every score.

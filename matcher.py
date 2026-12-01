@@ -38,7 +38,7 @@ def load_model():
 # ---------------------------------------------------------------------------
 def read_uploaded_file(uploaded):
     """Return the text of an uploaded .txt or .pdf file (Streamlit UploadedFile)."""
-    data = uploaded.read()
+    data = uploaded.getvalue() if hasattr(uploaded, "getvalue") else uploaded.read()
     if uploaded.name.lower().endswith(".pdf"):
         from pypdf import PdfReader
         reader = PdfReader(io.BytesIO(data))
@@ -99,6 +99,24 @@ def find_skills(text):
     return found
 
 
+def skill_groups(requirements, jd_skills):
+    """Treat explicit adjacent alternatives (e.g. PyTorch or TensorFlow) as one criterion."""
+    groups = [{skill} for skill in sorted(jd_skills)]
+    aliases = sorted(((alias, skill) for skill in jd_skills for alias in SKILLS[skill]),
+                     key=lambda pair: len(pair[0]), reverse=True)
+    if not aliases:
+        return groups
+    lookup = dict(aliases)
+    alternatives = '|'.join(re.escape(alias) for alias in lookup)
+    pattern = re.compile(r'(?<![\w+#])(' + alternatives + r')\s+or\s+(' + alternatives + r')(?![\w+#])', re.I)
+    for requirement in requirements:
+        for match in pattern.finditer(requirement):
+            pair = {lookup[match[1].lower()], lookup[match[2].lower()]}
+            merged = set().union(pair, *(g for g in groups if g & pair))
+            groups = [g for g in groups if not g & pair] + [merged]
+    return sorted(groups, key=lambda group: sorted(group))
+
+
 # ---------------------------------------------------------------------------
 # Similarity: Transformer vs keyword baseline
 # ---------------------------------------------------------------------------
@@ -108,6 +126,8 @@ def semantic_similarity(texts_a, texts_b, model):
     Each text becomes ONE 384-number vector; normalised vectors make the dot product equal the cosine.
     Falls back to the keyword method if the model could not be loaded.
     """
+    if not len(texts_a) or not len(texts_b):
+        return np.zeros((len(texts_a), len(texts_b)))
     if model is None:
         return keyword_similarity(texts_a, texts_b)
     vectors_a = model.encode(texts_a, normalize_embeddings=True, show_progress_bar=False)
@@ -117,6 +137,8 @@ def semantic_similarity(texts_a, texts_b, model):
 
 def keyword_similarity(texts_a, texts_b):
     """Baseline: TF-IDF cosine similarity. It only sees shared WORDS, not meaning."""
+    if not len(texts_a) or not len(texts_b):
+        return np.zeros((len(texts_a), len(texts_b)))
     try:
         vectorizer = TfidfVectorizer(stop_words="english", sublinear_tf=True)
         vectorizer.fit(list(texts_a) + list(texts_b))
@@ -136,12 +158,15 @@ def status_of(similarity, strong, partial):
 # ---------------------------------------------------------------------------
 # Scoring one candidate
 # ---------------------------------------------------------------------------
-def analyze_candidate(requirements, jd_skills, resume_text, model, strong, partial, semantic_weight):
+def analyze_candidate(requirements, jd_skills, resume_text, model, strong, partial, semantic_weight,
+                      priority_requirements=()):
     """
     Returns a dict with the final score, per-requirement evidence, skill gaps and interview questions.
     final score = semantic_weight * requirement_coverage + (1 - semantic_weight) * skill_coverage
     """
-    sentences = split_units(resume_text)
+    if not 0 <= partial < strong <= 1 or not 0 <= semantic_weight <= 1:
+        raise ValueError("Expected 0 <= partial < strong <= 1 and weight between 0 and 1")
+    sentences = list(dict.fromkeys(split_units(resume_text)))
     if not sentences or not requirements:
         return None
 
@@ -154,33 +179,45 @@ def analyze_candidate(requirements, jd_skills, resume_text, model, strong, parti
         best = int(semantic[i].argmax())                                 # most similar resume sentence
         sim, kw_sim = float(semantic[i, best]), float(keyword[i].max())
         status = status_of(sim, strong, partial)
-        if status != "Missing" and kw_sim < 0.10:                        # matched with almost no shared words
+        if model is not None and status != "Missing" and kw_sim < 0.10:
             transformer_only += 1
+        second = sorted(semantic[i], reverse=True)[1] if len(sentences) > 1 else 0.0
         evidence.append({"requirement": requirement, "evidence": sentences[best],
-                         "semantic": round(sim, 3), "keyword": round(kw_sim, 3), "status": status})
-    requirement_score = float(np.mean([credit[row["status"]] for row in evidence]))
+                         "semantic": round(sim, 3), "keyword": round(kw_sim, 3), "status": status,
+                         "margin": round(sim - float(second), 3), "keyword_evidence": sentences[int(keyword[i].argmax())],
+                         "near_threshold": min(abs(sim - strong), abs(sim - partial)) <= 0.05})
+    priority = set(priority_requirements)
+    weights = [2 if row["requirement"] in priority else 1 for row in evidence]
+    for row, importance in zip(evidence, weights):
+        row["importance"] = importance
+    requirement_score = float(np.average([credit[row["status"]] for row in evidence], weights=weights))
 
     resume_skills = find_skills(resume_text)
     matched = sorted(jd_skills & resume_skills)
     missing = sorted(jd_skills - resume_skills)
     extra = sorted(resume_skills - jd_skills)
-    skill_score = len(matched) / len(jd_skills) if jd_skills else None
+    groups = skill_groups(requirements, jd_skills)
+    satisfied = [" or ".join(sorted(g)) for g in groups if g & resume_skills]
+    gaps = [" or ".join(sorted(g)) for g in groups if not g & resume_skills]
+    skill_score = len(satisfied) / len(groups) if groups else None
     if skill_score is None:
         final = requirement_score
     else:
         final = semantic_weight * requirement_score + (1 - semantic_weight) * skill_score
 
-    questions = [f"Describe a project where you used {skill}." for skill in missing[:3]]
+    questions = [f"Describe a project where you used {skill}." for skill in gaps[:3]]
     questions += [f"Tell us about your experience with: {row['requirement']}"
                   for row in evidence if row["status"] == "Missing"][:2]
 
-    whole_semantic = float(semantic_similarity([" ".join(requirements)], [resume_text], model)[0, 0])
+    # Mean best sentence similarity avoids the model's whole-document truncation.
+    whole_semantic = float(semantic.max(axis=1).mean())
     whole_keyword = float(keyword_similarity([" ".join(requirements)], [resume_text])[0, 0])
     return {
         "score": round(100 * final, 1),
         "requirement_score": round(100 * requirement_score, 1),
         "skill_score": None if skill_score is None else round(100 * skill_score, 1),
         "evidence": evidence, "matched": matched, "missing": missing, "extra": extra,
+        "satisfied_skill_groups": satisfied, "missing_skill_groups": gaps,
         "questions": questions, "transformer_only": transformer_only,
         "avg_semantic": round(float(semantic.max(axis=1).mean()), 3),
         "avg_keyword": round(float(keyword.max(axis=1).mean()), 3),
