@@ -1,8 +1,8 @@
-# ResumeLens 2.0: Explainable NLP Evidence Retrieval Lab
+# ResumeLens: Explainable NLP Evidence Retrieval Lab
 
 An academic research prototype for comparing sentence embeddings, TF-IDF and skill criteria. It exposes evidence and uncertainty instead of treating a score as a hiring decision.
 
-## What's new in 2.0
+## Features
 
 - Three switchable fictional jobs and five candidates, with PDF/TXT uploads.
 - Inspect retrieved sentences, alternative skill criteria, evidence margins and near-threshold warnings; export evidence as CSV.
