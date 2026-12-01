@@ -1,6 +1,8 @@
-# ResumeLens
+# ResumeLens: Explainable Resume Matching and Requirement-Level Evidence Retrieval
 
-ResumeLens retrieves the sentences in a resume that best support each requirement in a job description. A reviewer can trace a score back to the original wording, compare retrieval methods, and see which requirements need a closer look.
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-2.1%2B-EE4C2C?logo=pytorch&logoColor=white) ![Hugging Face](https://img.shields.io/badge/Hugging%20Face-MiniLM-FFD21E?logo=huggingface) ![Streamlit](https://img.shields.io/badge/Streamlit-1.50%2B-FF4B4B?logo=streamlit&logoColor=white) ![Tests](https://img.shields.io/badge/Tests-9%20Passed-brightgreen) ![Institution](https://img.shields.io/badge/IIITDM%20Kurnool-CSE%20Department-003366)
+
+---
 
 ### Academic Information
 
@@ -11,6 +13,14 @@ ResumeLens retrieves the sentences in a resume that best support each requiremen
 - **Roll Number:** **124AD0031**
 - **Course Instructor:** **Prof. Korra Sathya Babu** (Department of CSE)
 - **Academic Year:** 2026–2027
+
+---
+
+## 📌 Executive Summary & Abstract
+
+A job description may ask for REST API experience while a resume describes building web services in Flask. ResumeLens examines how well keyword matching and sentence embeddings retrieve the passage that supports each job requirement. Reviewers can inspect the original sentence, compare its rank under TF-IDF and MiniLM, and trace the overall score to requirement coverage and skill matches.
+
+On eight hand-written paraphrase queries, MiniLM retrieved the expected sentence first in all eight cases, achieving a mean reciprocal rank of **1.000**, compared with **0.214** for TF-IDF. A separate benchmark uses three fictional roles and five resumes to explore how these methods perform when ranking whole resumes.
 
 ## Try it
 
