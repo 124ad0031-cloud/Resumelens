@@ -32,7 +32,7 @@ st.markdown("""
 .chip.ok {background:#D8F0E1;} .chip.no {background:#F8DADF;} .chip.extra {background:#E3E7EC;}
 </style>
 <div class="hero">
-  <h1>ResumeLens 2.0</h1>
+  <h1>ResumeLens</h1>
   <p>EXPLAINABLE NLP LAB &nbsp; | &nbsp; Evidence retrieval · Skill coverage · Ranking experiments</p>
   <p>Compare resume evidence against a role, inspect uncertainty, and evaluate ranking methods.</p>
 </div>
@@ -279,6 +279,20 @@ with tab3:
         d1.metric("Keyword similarity (TF-IDF)", f"{words:.2f}")
         d2.metric("Meaning similarity (Transformer)" if model is not None else "Meaning similarity (fallback = keywords)",
                   f"{meaning:.2f}")
+
+    st.subheader("Which resume sentence supports this requirement?")
+    selected_requirement = st.selectbox("Job requirement to investigate", requirements)
+    trace_candidate = st.selectbox("Resume to investigate", ranked, format_func=lambda n: label[n])
+    if st.button("Compare evidence rankings"):
+        source_text = resumes[trace_candidate]
+        if blind:
+            source_text = matcher.anonymize(source_text)
+        trace = research.inspect_evidence(selected_requirement, source_text, model)
+        st.dataframe(trace.round(5), hide_index=True, width="stretch")
+        if model is not None:
+            st.caption("Rank 1 is best. Tied sentences share their average rank. The fusion score adds 1 / (60 + rank) from each method. This experiment leaves the candidate score unchanged.")
+        else:
+            st.caption("Only TF-IDF is available in this session.")
 
     st.subheader("Candidate comparison")
     engine_label = "Transformer" if model is not None else "TF-IDF fallback"

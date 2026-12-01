@@ -81,6 +81,29 @@ PARAPHRASES = [
 ]
 
 
+def inspect_evidence(requirement, resume, model):
+    """Rank the same distinct resume sentences with each available retrieval method."""
+    sentences = list(dict.fromkeys(matcher.split_units(resume)))
+    if not requirement.strip() or not sentences:
+        return pd.DataFrame()
+    scores = {"TF-IDF": matcher.keyword_similarity([requirement], sentences)[0]}
+    if model is not None:
+        scores["MiniLM"] = matcher.semantic_similarity([requirement], sentences, model)[0]
+    frame = pd.DataFrame({"Resume sentence": sentences})
+    rank_columns = []
+    for method, values in scores.items():
+        frame[method] = values
+        column = method + " rank"
+        frame[column] = frame[method].rank(ascending=False, method="average")
+        rank_columns.append(column)
+    if len(rank_columns) > 1:
+        # Reciprocal rank fusion gives each method an equal vote without
+        # assuming its cosine scores are on the same scale.
+        frame["Fusion score"] = (1 / (60 + frame[rank_columns])).sum(axis=1)
+        return frame.sort_values("Fusion score", ascending=False, kind="stable")
+    return frame.sort_values("TF-IDF", ascending=False, kind="stable")
+
+
 def paraphrase_benchmark(model):
     """Each requirement has one relevant paraphrase among eight evidence choices."""
     queries, candidates = map(list, zip(*PARAPHRASES))
