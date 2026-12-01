@@ -2,6 +2,16 @@
 
 ResumeLens retrieves the sentences in a resume that best support each requirement in a job description. A reviewer can trace a score back to the original wording, compare retrieval methods, and see which requirements need a closer look.
 
+### Academic Information
+
+- **Institution:** Indian Institute of Information Technology, Design and Manufacturing, Kurnool (IIITDM Kurnool), Andhra Pradesh – 518007
+- **Department:** Department of Computer Science & Engineering
+- **Course:** Natural Language Processing (NLP)
+- **Student Name:** **Ch.N.V.S.D.Neelesh**
+- **Roll Number:** **124AD0031**
+- **Course Instructor:** **Prof. Korra Sathya Babu** (Department of CSE)
+- **Academic Year:** 2026–2027
+
 ## Try it
 
 From the repository folder, create an environment and start the Streamlit app. On Windows with PowerShell:
