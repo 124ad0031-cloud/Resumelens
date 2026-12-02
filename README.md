@@ -24,6 +24,8 @@ On eight hand-written paraphrase queries, MiniLM retrieved the expected sentence
 
 ## Try it
 
+**Windows:** Double-click **run_app.bat** in the extracted project folder. It opens ResumeLens in your browser. Keep the launcher window open while using the app. The first run needs Python installed and internet access to install any missing packages.
+
 From the repository folder, create an environment and start the Streamlit app. On Windows with PowerShell:
 
 ```powershell
