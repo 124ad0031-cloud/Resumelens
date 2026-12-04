@@ -14,6 +14,7 @@ import matcher
 import research
 from samples import SAMPLE_JD, SAMPLE_RESUMES
 from eval_data import EVAL_SET, RESUMES
+from student_samples import STUDENT_RESUMES
 
 st.set_page_config(page_title="ResumeLens", page_icon="📄", layout="wide")
 
@@ -110,8 +111,8 @@ with right:
     st.subheader("2. Candidate resumes")
     resumes = {}
     if source == "Demo data":
-        resumes = dict(RESUMES)
-        st.caption("5 fictional candidates with contrasting professional backgrounds.")
+        resumes = {**RESUMES, **STUDENT_RESUMES}
+        st.caption(f"{len(resumes)} demo profiles: five benchmark resumes and four fictionalized student project profiles.")
         for index, (name, text) in enumerate(resumes.items(), 1):
             with st.expander(f"Candidate {index}" if blind else name):
                 st.text(matcher.anonymize(text) if blind else text)

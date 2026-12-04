@@ -38,7 +38,7 @@ An existing project environment only needs the last command. The default sentenc
 
 ## Walk through a match
 
-1. Choose **ML Engineer (NLP)** in the sidebar. The demo includes three roles and five fictional resumes. You can also upload text files or text-based PDFs.
+1. Choose **ML Engineer (NLP)** in the sidebar. The demo includes three roles and nine resumes. Four fictionalized student profiles illustrate chatbot development, sales analytics, full-stack development and test automation. The labelled research benchmark uses the original five resumes. You can also upload text files or text-based PDFs.
 2. In **NLP comparison**, choose the requirement about building REST APIs and select Aisha Khan. Click **Compare evidence rankings**. Look for the sentence about creating web services in Flask.
 3. Compare that sentence’s TF-IDF and MiniLM ranks. TF-IDF weights shared words. MiniLM uses contextual embeddings. Reciprocal rank fusion combines their positions using `1/(60 + lexical rank) + 1/(60 + semantic rank)`. Ties receive average ranks.
 4. Open **Evidence explorer** to inspect the wording used for the candidate score. The fusion ranking is a separate experiment. In **Research lab**, move between skill-only and requirement-only scoring on the sensitivity chart to see where candidate scores cross.
