@@ -18,9 +18,24 @@
 
 ## 📌 Executive Summary & Abstract
 
-A job description may ask for REST API experience while a resume describes building web services in Flask. ResumeLens examines how well keyword matching and sentence embeddings retrieve the passage that supports each job requirement. Reviewers can inspect the original sentence, compare its rank under TF-IDF and MiniLM, and trace the overall score to requirement coverage and skill matches.
+**Which sentence in a resume supports a job requirement?** A job asks for experience building REST APIs. Aisha’s resume says she created web services in Flask that let other teams call language models. ResumeLens retrieves the sentence, shows its wording, and lets a reviewer inspect how it contributes to a candidate score.
 
-On eight hand-written paraphrase queries, MiniLM retrieved the expected sentence first in all eight cases, achieving a mean reciprocal rank of **1.000**, compared with **0.214** for TF-IDF. A separate benchmark uses three fictional roles and five resumes to explore how these methods perform when ranking whole resumes.
+| Method | What it ranks | How it works |
+| --- | --- | --- |
+| TF-IDF | Resume sentences | Weights shared terms and compares vectors using cosine similarity. |
+| MiniLM | Resume sentences | Encodes the requirement and each sentence as 384-dimensional vectors and compares their directions. |
+| Reciprocal rank fusion | Resume sentences | Combines each sentence’s positions in the lexical and semantic lists. Ties receive average ranks. |
+| Hybrid coverage score | Candidates | Combines requirement coverage (60% by default) with explicit skill coverage (40%). |
+
+## Explore the app
+
+| Tab | What you can do |
+| --- | --- |
+| Overview | Compare candidates, inspect the requirement heatmap and download the ranking as CSV. |
+| Evidence explorer | Read the best sentence for each requirement, inspect close calls and skill gaps, and export the evidence. |
+| NLP comparison | Compare two phrases or rank the sentences of one resume against a selected requirement. |
+| Research lab | Vary the scoring weight, test repeated or masked text, and run the candidate and paraphrase benchmarks. |
+| Method & limitations | Inspect the scoring rules and assumptions behind the results. |
 
 ## Try it
 
@@ -62,7 +77,35 @@ The paraphrase challenge asks each method to retrieve one expected sentence from
 | TF-IDF | 0.214 |
 | all-MiniLM-L6-v2 | 1.000 |
 
-The separate resume benchmark evaluates 15 author-labelled job–resume pairs with Top-1, NDCG@3 and Spearman rank correlation. Run it from **Research lab** to see results for each role. A small curated dataset limits conclusions about new resumes. Similarity can also retrieve a sentence that mentions a skill without demonstrating experience. Review the quoted evidence before interpreting the score.
+### Candidate ranking on 15 labelled pairs
+
+The table shows means over three roles with the default settings and no priority requirements.
+
+| Method | Top-1 | NDCG@3 | Spearman |
+| --- | ---: | ---: | ---: |
+| TF-IDF | 0.667 | 0.938 | 0.710 |
+| MiniLM | 0.667 | 0.938 | 0.710 |
+| Skill mentions | **0.833** | **0.961** | **0.786** |
+| Hybrid coverage score | 0.667 | 0.938 | 0.745 |
+
+Top-1 measures whether a highest-scoring resume has the best label and shares credit among tied leaders. NDCG@3 rewards relevant resumes near the top three positions. Spearman measures agreement across the full ranking. MiniLM retrieved all eight intended paraphrases first, while skill mentions led on this small candidate benchmark. Rerun both experiments in **Research lab**.
+
+## Dataset
+
+The interactive demo pairs **three roles with nine resumes**. Five fictional candidates have author-assigned relevance labels for each role, producing the 15 benchmark pairs. Four additional fictionalized student profiles illustrate chatbot development, sales analytics, full-stack development and test automation. These four are available for demonstrations and have no benchmark labels. The eight paraphrase queries form a separate sentence-retrieval exercise.
+
+For a classroom example, compare Students C and D against the API requirement. One profile describes building backend services and the other describes testing endpoints. Reading their retrieved sentences shows why matching the term “API” alone leaves an important question open.
+
+## Project structure
+
+| File | Responsibility |
+| --- | --- |
+| `run_app.bat`, `app.py` | Windows launcher and Streamlit interface |
+| `matcher.py`, `skills.py` | Parse resumes, retrieve evidence, group skill alternatives and score coverage |
+| `samples.py`, `eval_data.py`, `student_samples.py` | Demo text, labelled role–resume pairs and four student profiles |
+| `research.py` | Sentence-rank comparison, sensitivity analysis and benchmark metrics |
+| `evaluate.py` | Command-line ranking evaluation with CSV output |
+| `test_core.py`, `test_research.py` | Model checks and offline regression tests |
 
 ## Reproduce the checks
 
@@ -71,4 +114,4 @@ The separate resume benchmark evaluates 15 author-labelled job–resume pairs wi
 .\venv\Scripts\python.exe test_core.py
 ```
 
-The first command runs offline regression checks. The second exercises the actual Transformer. Matching lives in `matcher.py`, the retrieval comparisons and metrics in `research.py`, and the fictional examples in `samples.py` and `eval_data.py`.
+The first command runs offline regression checks. The second exercises the actual Transformer.
